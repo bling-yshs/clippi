@@ -3151,6 +3151,7 @@ impl Render for ClipboardListView {
                                     show_source_app,
                                     detect_links,
                                     show_original_on_hover,
+                                    rich_html_preview,
                                     show_page_title,
                                     search_terms,
                                     pending_transfer_uploads,
@@ -3160,6 +3161,7 @@ impl Render for ClipboardListView {
                                         state.settings.show_source_app,
                                         state.settings.auto_detect_links,
                                         state.settings.show_original_on_hover,
+                                        state.settings.rich_html_preview,
                                         state.settings.auto_fetch_url_title,
                                         state.filters.keyword_terms(),
                                         state.pending_transfer_uploads.clone(),
@@ -3389,6 +3391,7 @@ impl Render for ClipboardListView {
                                                     .detect_links(detect_links)
                                                     .privacy_types(this.state.read(cx).settings.privacy_protection_types.clone())
                                                     .show_original_on_hover(show_original_on_hover)
+                                                    .rich_html_preview(rich_html_preview)
                                                     .show_page_title(show_page_title)
                                                     .source_is_uploading(source_is_uploading)
                                                     .image_cache(image_cache.clone())

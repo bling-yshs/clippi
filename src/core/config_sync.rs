@@ -208,6 +208,12 @@ pub struct PortableSettingsV1 {
         deserialize_with = "deserialize_present",
         skip_serializing_if = "Option::is_none"
     )]
+    pub rich_html_preview: Option<bool>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub paste_click_mode: Option<String>,
     #[serde(
         default,
@@ -389,6 +395,7 @@ impl PortableSettingsV1 {
             show_original_on_hover: settings.show_original_on_hover,
             type_filter_config: settings.type_filter_config.clone(),
             search_favorites_first: Some(settings.search_favorites_first),
+            rich_html_preview: Some(settings.rich_html_preview),
             paste_click_mode: Some(settings.paste_click_mode.clone()),
             click_action: Some(settings.click_action_normalized()),
             filter_foreign_paths: Some(settings.filter_foreign_paths),
@@ -465,6 +472,9 @@ impl PortableSettingsV1 {
         result.type_filter_config = self.type_filter_config.clone();
         if let Some(value) = self.search_favorites_first {
             result.search_favorites_first = value;
+        }
+        if let Some(value) = self.rich_html_preview {
+            result.rich_html_preview = value;
         }
         if let Some(value) = &self.paste_click_mode {
             result.paste_click_mode = value.clone();

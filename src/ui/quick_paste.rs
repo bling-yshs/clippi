@@ -713,6 +713,7 @@ impl QuickPasteView {
     fn row_data(&self, cx: &Context<Self>, available_indices: &[(usize, i64)]) -> Vec<RowData> {
         let state = self.state.read(cx);
         let auto_fetch_title = state.settings.auto_fetch_url_title;
+        let rich_html_preview = state.settings.rich_html_preview;
         let items = state.quick_items();
 
         // 先过滤再分页：`slot` 始终是当前视口内的 0..4，数字徽标显示 slot + 1。
@@ -786,7 +787,12 @@ impl QuickPasteView {
                 } else {
                     None
                 };
-                let styled_first_line = styled_preview(item);
+                // 关闭富文本预览时不解析 HTML 样式，回退到纯文本预览。
+                let styled_first_line = if rich_html_preview {
+                    styled_preview(item)
+                } else {
+                    None
+                };
                 (
                     slot,
                     item.id,

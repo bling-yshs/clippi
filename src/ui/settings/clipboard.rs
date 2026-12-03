@@ -32,6 +32,7 @@ impl SettingsPanel {
         let record_files = app.settings.record_files;
         let search_favorites_first = app.settings.search_favorites_first;
         let card_height_mode = app.settings.card_height_mode.clone();
+        let rich_html_preview = app.settings.rich_html_preview;
         // Combined selector key: "<paste_click_mode>_<click_action>".
         let click_gesture = format!(
             "{}_{}",
@@ -312,22 +313,46 @@ impl SettingsPanel {
             container.child(self.settings_group(I18nKey::GroupListDisplay.text(), list_rows));
 
         // --- Card layout ---
-        let card_rows: Vec<AnyElement> = vec![{
-            let state = state.clone();
-            let this = this.clone();
-            self.setting_row_with_options(
-                I18nKey::SettingCardHeight.text(),
-                I18nKey::DescCardHeight.text(),
-                &[
-                    ("high", I18nKey::CardHeightTall.text()),
-                    ("medium", I18nKey::CardHeightMed.text()),
-                    ("low", I18nKey::CardHeightShort.text()),
-                    ("auto", I18nKey::CardHeightAuto.text()),
-                ],
-                &card_height_mode,
-                move |key, _window, _cx| {
+        let card_rows: Vec<AnyElement> = vec![
+            {
+                let state = state.clone();
+                let this = this.clone();
+                self.setting_row_with_options(
+                    I18nKey::SettingCardHeight.text(),
+                    I18nKey::DescCardHeight.text(),
+                    &[
+                        ("high", I18nKey::CardHeightTall.text()),
+                        ("medium", I18nKey::CardHeightMed.text()),
+                        ("low", I18nKey::CardHeightShort.text()),
+                        ("auto", I18nKey::CardHeightAuto.text()),
+                    ],
+                    &card_height_mode,
+                    move |key, _window, _cx| {
+                        state.update(_cx, |s, _cx| {
+                            s.settings.card_height_mode = key.to_string();
+                            s.settings.save();
+                        });
+                        this.update(_cx, |_panel, cx| {
+                            cx.emit(super::SettingsEvent::ClipboardSettingsChanged {
+                                reload_items: false,
+                                scroll_to_top: false,
+                            });
+                            cx.notify();
+                        });
+                    },
+                )
+            }
+            .into_any_element(),
+            self.render_toggle_row(
+                I18nKey::SettingRichHtmlPreview,
+                I18nKey::DescRichHtmlPreviewOn,
+                I18nKey::DescRichHtmlPreviewOff,
+                rich_html_preview,
+                window,
+                cx,
+                |state, this, _window, _cx| {
                     state.update(_cx, |s, _cx| {
-                        s.settings.card_height_mode = key.to_string();
+                        s.settings.rich_html_preview = !s.settings.rich_html_preview;
                         s.settings.save();
                     });
                     this.update(_cx, |_panel, cx| {
@@ -335,12 +360,11 @@ impl SettingsPanel {
                             reload_items: false,
                             scroll_to_top: false,
                         });
-                        cx.notify();
                     });
                 },
             )
-        }
-        .into_any_element()];
+            .into_any_element(),
+        ];
         container =
             container.child(self.settings_group(I18nKey::GroupCardLayout.text(), card_rows));
 

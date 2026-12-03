@@ -167,7 +167,7 @@ mod info_row_tests {
     /// Visible text the card would render for an item, whatever preview
     /// flavour it picked.
     fn preview_visible_text(item: &ClipboardItem) -> String {
-        match rich_preview(item) {
+        match rich_preview(item, true) {
             RichPreview::StyledHtml { visible_text, .. } => visible_text,
             RichPreview::Html(html) => crate::core::html_text::visible_text(&html),
             RichPreview::Markdown(text) | RichPreview::Plain(text) => text,
@@ -220,7 +220,7 @@ mod info_row_tests {
             },
         );
 
-        match rich_preview(&item) {
+        match rich_preview(&item, true) {
             RichPreview::StyledHtml { visible_text, .. } => {
                 assert_eq!(visible_text, "带超链接的文字");
             }
@@ -239,7 +239,7 @@ mod info_row_tests {
             },
         );
 
-        match rich_preview(&item) {
+        match rich_preview(&item, true) {
             RichPreview::Plain(text) => {
                 assert_eq!(text, "与保险公司协调处理索赔并解决问题。")
             }
@@ -258,7 +258,7 @@ mod info_row_tests {
             },
         );
 
-        match rich_preview(&item) {
+        match rich_preview(&item, true) {
             RichPreview::Plain(text) => assert_eq!(text, "plain fallback text"),
             _ => panic!("expected plain text fallback"),
         }
@@ -274,7 +274,7 @@ mod info_row_tests {
             },
         );
 
-        match rich_preview(&item) {
+        match rich_preview(&item, true) {
             RichPreview::Plain(text) => assert_eq!(text, "fallback text"),
             _ => panic!("expected plain text fallback"),
         }
@@ -290,7 +290,7 @@ mod info_row_tests {
             },
         );
 
-        match rich_preview(&item) {
+        match rich_preview(&item, true) {
             RichPreview::Plain(text) => assert_eq!(text, "Hello World"),
             _ => panic!("expected plain preview"),
         }
@@ -308,7 +308,7 @@ mod info_row_tests {
             },
         );
 
-        match rich_preview(&item) {
+        match rich_preview(&item, true) {
             RichPreview::Plain(text) => assert_eq!(text, "富文本内容"),
             _ => panic!("expected RTF fallback preview"),
         }
@@ -325,7 +325,7 @@ mod info_row_tests {
             },
         );
 
-        match rich_preview(&item) {
+        match rich_preview(&item, true) {
             RichPreview::Plain(text) => assert_eq!(text, "plain fallback text"),
             _ => panic!("expected plain text fallback"),
         }
@@ -344,7 +344,7 @@ mod info_row_tests {
             },
         );
 
-        match rich_preview(&item) {
+        match rich_preview(&item, true) {
             RichPreview::StyledHtml { lines, .. } => {
                 assert!(lines
                     .iter()
@@ -548,7 +548,7 @@ mod rtf_preview_tests {
             },
         );
 
-        match rich_preview(&item) {
+        match rich_preview(&item, true) {
             RichPreview::Plain(text) => assert_eq!(text, "错误 detail"),
             _ => panic!("expected RTF preview"),
         }
@@ -570,7 +570,7 @@ mod rtf_preview_tests {
                         ..Default::default()
                     },
                 );
-                match rich_preview(&item) {
+                match rich_preview(&item, true) {
                     RichPreview::Plain(preview) => assert_eq!(preview, text),
                     _ => panic!("decoded RTF must render as literal text"),
                 }
@@ -588,7 +588,7 @@ mod rtf_preview_tests {
             },
         );
 
-        match rich_preview(&item) {
+        match rich_preview(&item, true) {
             RichPreview::Plain(text) => assert_eq!(text, "fallback text"),
             _ => panic!("expected plain text fallback"),
         }
@@ -1069,7 +1069,9 @@ enum RichPreview {
     Plain(String),
 }
 
-fn rich_preview(item: &ClipboardItem) -> RichPreview {
+/// `render_html = false` reduces HTML entries to their visible text (the
+/// "rich text preview" setting); Markdown and RTF are unaffected.
+fn rich_preview(item: &ClipboardItem, render_html: bool) -> RichPreview {
     use crate::core::types::DisplayKind;
 
     match item.display_kind() {
@@ -1087,6 +1089,9 @@ fn rich_preview(item: &ClipboardItem) -> RichPreview {
             // giving up on the reliable plain-text copy.
             if visible_text.is_empty() {
                 return rtf_fallback_preview(&rich, item);
+            }
+            if !render_html {
+                return RichPreview::Plain(visible_text);
             }
             if let Some(lines) = rich_preview::parse_styled_html_lines_full(&raw_html) {
                 return RichPreview::StyledHtml {
@@ -1272,6 +1277,8 @@ pub struct ClipboardCard {
     show_source_app: bool,
     detect_links: bool,
     show_original_on_hover: bool,
+    /// Render HTML entries with their original styles (vs. visible text only).
+    rich_html_preview: bool,
     privacy_types: Vec<String>,
     /// When true and a link item has a cached page title, show the title
     /// instead of the URL path in the card content area.
@@ -1309,6 +1316,7 @@ impl ClipboardCard {
             show_source_app: false,
             detect_links: false,
             show_original_on_hover: false,
+            rich_html_preview: true,
             privacy_types: crate::core::settings::default_privacy_types(),
             show_page_title: false,
             source_is_uploading: false,
@@ -1439,6 +1447,11 @@ impl ClipboardCard {
         self
     }
 
+    pub fn rich_html_preview(mut self, value: bool) -> Self {
+        self.rich_html_preview = value;
+        self
+    }
+
     pub fn show_page_title(mut self, value: bool) -> Self {
         self.show_page_title = value;
         self
@@ -1482,6 +1495,7 @@ impl RenderOnce for ClipboardCard {
             show_source_app,
             detect_links,
             show_original_on_hover,
+            rich_html_preview,
             privacy_types,
             show_page_title,
             source_is_uploading,
@@ -2452,7 +2466,7 @@ impl RenderOnce for ClipboardCard {
                         let style = TextViewStyle::default()
                             .paragraph_gap(rems(0.25))
                             .heading_font_size(|_level, base| base);
-                        match rich_preview(&item) {
+                        match rich_preview(&item, rich_html_preview) {
                             RichPreview::Html(html) => {
                                 if search_terms.is_empty() {
                                     content_box.child(

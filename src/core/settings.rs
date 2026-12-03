@@ -140,6 +140,11 @@ pub struct AppSettings {
     pub copy_as_plain_text: bool, // copy as plain text: strip formatting tags when enabled
     #[serde(default)]
     pub show_original_on_hover: bool, // show original content on hover when a note is set
+    /// Render HTML entries with their original styles in list cards and the
+    /// quick window. When off they show visible text only; the stored HTML is
+    /// untouched and the edit panel is unaffected.
+    #[serde(default = "default_rich_html_preview")]
+    pub rich_html_preview: bool,
     #[serde(default)]
     pub saved_window_width: f32, // user-adjusted window width (0=use default)
     #[serde(default)]
@@ -348,6 +353,11 @@ fn default_confirm_delete() -> bool {
     true
 }
 
+/// HTML 样式预览默认开启，与引入该开关之前的行为一致。
+fn default_rich_html_preview() -> bool {
+    true
+}
+
 /// 快速窗口默认与主窗口共用筛选状态，与引入该开关之前的行为一致。
 fn default_quick_sync_filters() -> bool {
     true
@@ -394,6 +404,7 @@ impl Default for AppSettings {
             auto_scroll_to_top: false,
             copy_as_plain_text: false,
             show_original_on_hover: false,
+            rich_html_preview: default_rich_html_preview(),
             saved_window_width: 0.0,
             saved_window_height: 0.0,
             window_geometry_version: 1,
